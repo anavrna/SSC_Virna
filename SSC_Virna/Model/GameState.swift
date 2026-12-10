@@ -11,7 +11,13 @@ import SwiftUI
 @Observable
 final class GameState {
 
-    var phase: GamePhase = .home
+    var phase: GamePhase = .home {
+        didSet {
+            if oldValue == .suitcase && phase != .suitcase {
+                updateInk()
+            }
+        }
+    }
     let suitcase = SuitcaseGrid(columns: 6, rows: 4)
     let paint = PaintProgress()
 
@@ -23,7 +29,8 @@ final class GameState {
         // Launch with `-startInRoomWithPaint` to skip straight to painting.
         if ProcessInfo.processInfo.arguments.contains("-startInRoomWithPaint") {
             foundItems = [.necklace]
-            paint.unlock()
+            suitcase.place(.necklace, at: GridPosition(column: 0, row: 0))
+            paint.update(keptItems: suitcase.items.count)
             phase = .room
         }
         #endif
@@ -90,17 +97,15 @@ final class GameState {
         phase = .suitcase
     }
 
-    /// Items that already gave ink, so taking one out and putting it back doesn't give more.
-    private var itemsThatGaveInk: Set<Item> = []
-
-    /// Puts an item in the suitcase. The first time each item goes in, more ink is unlocked.
     @discardableResult
     func place(_ item: Item, at origin: GridPosition, rotation: Rotation = .zero) -> Bool {
-        guard suitcase.place(item, at: origin, rotation: rotation) != nil else { return false }
-        if itemsThatGaveInk.insert(item).inserted {
-            paint.unlock()
-        }
-        return true
+        suitcase.place(item, at: origin, rotation: rotation) != nil
+    }
+
+    /// Called when leaving the suitcase screen: ink follows what was *kept* in the suitcase.
+    /// A new kept item gives ink (and the "Draw" hint); removing one takes its ink back.
+    private func updateInk() {
+        paint.update(keptItems: suitcase.items.count)
     }
 
     /// Tapping the suitcase in the room.
@@ -117,7 +122,6 @@ final class GameState {
 
     func restart() {
         foundItems = []
-        itemsThatGaveInk = []
         suitcase.removeAll()
         paint.reset()
         phase = .home

@@ -47,8 +47,6 @@ struct PaintCanvas: View {
                 )
             }
         }
-        // Soft edge so the color blends into the gray room.
-        .blur(radius: 6)
     }
 
     private var paintGesture: some Gesture {

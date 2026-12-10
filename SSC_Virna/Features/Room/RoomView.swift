@@ -17,7 +17,7 @@ struct RoomView: View {
         // `phase == .room` matters: when you pick an item the room is still fading out,
         // and without it the hint would flash during that transition.
         // Shows every time a new item in the suitcase unlocks ink, until the first stroke.
-        game.phase == .room && game.paint.hasFreshInk
+        game.phase == .room && game.paint.hasFreshInk && game.paint.hasInk
     }
 
     /// Where the open suitcase sits in `cenario1` (center + width, as fractions of the artwork).
