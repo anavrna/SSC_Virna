@@ -13,7 +13,7 @@ struct PaintCanvas: View {
 
     @Environment(GameState.self) private var game
 
-    private let brushWidth: CGFloat = 0.06   // fraction of the artwork width
+    private let brushWidth = PaintProgress.brushWidth
 
     private var paint: PaintProgress { game.paint }
 
@@ -59,6 +59,7 @@ struct PaintCanvas: View {
                     paint.continueStroke(to: point)
                 }
             }
+            .onEnded { _ in paint.endStroke() }
     }
 
     private func toArtwork(_ point: CGPoint) -> CGPoint {

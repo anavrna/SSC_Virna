@@ -39,6 +39,24 @@ struct NormalizedArea {
 }
 
 enum SceneLayout {
+    /// Primary buttons on full-scene screens, as fractions of the artwork.
+    /// "Next step" actions (Pack, Finish) go bottom-right; going back (Room) goes bottom-left.
+    static let nextButtonPoint = UnitPoint(x: 0.87, y: 0.91)
+    static let returnButtonPoint = UnitPoint(x: 0.13, y: 0.91)
+
+    static func nextButtonPosition(in scene: CGRect) -> CGPoint {
+        position(of: nextButtonPoint, in: scene)
+    }
+
+    static func returnButtonPosition(in scene: CGRect) -> CGPoint {
+        position(of: returnButtonPoint, in: scene)
+    }
+
+    private static func position(of point: UnitPoint, in scene: CGRect) -> CGPoint {
+        CGPoint(x: scene.minX + point.x * scene.width,
+                y: scene.minY + point.y * scene.height)
+    }
+
     /// Rect occupied by an "aspect fill" artwork inside the available size.
     static func imageRect(_ name: String, in available: CGSize) -> CGRect {
         let image = Image.assetSize(name)

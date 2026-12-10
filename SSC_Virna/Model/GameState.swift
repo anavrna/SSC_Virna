@@ -40,7 +40,10 @@ final class GameState {
 
     var isTutorial: Bool { foundItems.isEmpty }
 
-    var canCloseSuitcase: Bool { !suitcase.items.isEmpty }
+    var hasPackedItems: Bool { !suitcase.items.isEmpty }
+
+    /// "Close" needs at least one item in the suitcase and a bit of the room painted.
+    var canCloseSuitcase: Bool { hasPackedItems && paint.hasPainted }
 
     /// An item only leaves the room once it's actually inside the suitcase.
     /// Taking it out of the suitcase (or never placing it) puts it back in the room.

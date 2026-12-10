@@ -15,7 +15,6 @@ struct SuitcaseView: View {
 
     private let gridArea = NormalizedArea(x: 0.111, y: 0.323, width: 0.583, height: 0.462)
     private let paperArea = NormalizedArea(x: 0.755, y: 0.25, width: 0.26)
-    private let buttonPoint = UnitPoint(x: 0.13, y: 0.91)
 
     private let showsGridLines = true
 
@@ -67,10 +66,7 @@ struct SuitcaseView: View {
                 )
 
                 PrimaryButton(action: .room) { game.backToRoom() }
-                    .position(
-                        x: scene.minX + buttonPoint.x * scene.width,
-                        y: scene.minY + buttonPoint.y * scene.height
-                    )
+                    .position(SceneLayout.returnButtonPosition(in: scene))
 
                 SuitcaseGridView(
                     grid: game.suitcase,

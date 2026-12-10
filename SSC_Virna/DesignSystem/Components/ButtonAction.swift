@@ -12,7 +12,7 @@ enum ButtonAction: String, CaseIterable, Identifiable, Sendable {
     case explore
     case pack
     case room
-    case close
+    case finish
     case restart
 
     var id: String { rawValue }
@@ -23,7 +23,7 @@ enum ButtonAction: String, CaseIterable, Identifiable, Sendable {
         case .explore: String(localized: "Explore")
         case .pack: String(localized: "Pack")
         case .room: String(localized: "Room")
-        case .close:String(localized: "Close")
+        case .finish: String(localized: "Finish")
         case .restart: String(localized: "Play again")
         }
     }

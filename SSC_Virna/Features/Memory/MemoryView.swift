@@ -28,12 +28,8 @@ struct MemoryView: View {
                 .ignoresSafeArea()
 
             HStack(alignment: .center, spacing: 70) {
-                VStack(alignment: .leading, spacing: 50) {
-                    MemoryPaper(item: item)
-                    PrimaryButton(action: .pack) { game.pack(item) }
-                }
-                .padding(.top, 200)
-                .padding(.leading, 100)
+                MemoryPaper(item: item)
+                    .padding(.leading, 100)
 
                 Item3DModel(item: item)
                     .ignoresSafeArea()
@@ -44,6 +40,10 @@ struct MemoryView: View {
         }
         .overlay(alignment: .topTrailing) {
             SettingsButton().padding(60)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            PrimaryButton(action: .pack) { game.pack(item) }
+                .padding(60)
         }
     }
 }
