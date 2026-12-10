@@ -6,28 +6,25 @@
 //
 
 import CoreText
-import Foundation
-import SwiftUI
-
+import UIKit
 
 enum Fonts {
     static let fuzzyBubblesRegular = "FuzzyBubbles-Regular"
     static let fuzzyBubblesBold = "FuzzyBubbles-Bold"
 
-    private static let arquivos = [fuzzyBubblesRegular, fuzzyBubblesBold]
+    private static let files = [fuzzyBubblesRegular, fuzzyBubblesBold]
 
-
-    static func registrar() {
-        for nome in arquivos {
-            guard let url = Bundle.main.url(forResource: nome, withExtension: "ttf") else {
-                assertionFailure("Fonte \(nome).ttf não está no bundle")
+    static func register() {
+        for name in files {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "ttf") else {
+                assertionFailure("Font \(name).ttf is not in the bundle")
                 continue
             }
             CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
     }
 
-    static var disponiveis: [String] {
-        arquivos.filter { UIFont(name: $0, size: 12) != nil }
+    static var available: [String] {
+        files.filter { UIFont(name: $0, size: 12) != nil }
     }
 }

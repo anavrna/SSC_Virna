@@ -6,21 +6,17 @@
 //
 
 import SwiftUI
-import RealityKit
-
 
 struct InstructionPaper: View {
-    let instrucao: String
-    var largura: CGFloat = 560
-
-    private static let textColor = Color(red: 61/255, green: 62/255, blue: 64/255)
+    let instruction: String
+    var width: CGFloat = 560
 
     var body: some View {
-        Text(instrucao)
-            .font(Tipografia.instrucao)
-            .foregroundStyle(Self.textColor)
+        Text(instruction)
+            .font(Typography.instruction)
+            .foregroundStyle(Color.ink)
             .multilineTextAlignment(.center)
-            .frame(width: largura, alignment: .topLeading)
+            .frame(width: width, alignment: .topLeading)
             .fixedSize(horizontal: true, vertical: true)
             .padding(EdgeInsets(top: 26, leading: 70, bottom: 26, trailing: 60))
             .background {
@@ -28,6 +24,6 @@ struct InstructionPaper: View {
                     .resizable()
             }
             .accessibilityElement()
-            .accessibilityLabel(instrucao)
+            .accessibilityLabel(instruction)
     }
 }

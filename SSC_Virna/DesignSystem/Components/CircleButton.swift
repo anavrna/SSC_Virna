@@ -8,29 +8,51 @@
 import SwiftUI
 
 struct CircleButton: View {
-    let simbolo: String
-    let rotulo: String
-    var diametro: CGFloat = 75
-    var tamanho: CGFloat = 42
+    let symbol: String
+    let label: String
+    var diameter: CGFloat = 75
+    var symbolSize: CGFloat = 42
     var paper: String = "paper3"
-    let acao: () -> Void
-
-    private static let textColor = Color(red: 61/255, green: 62/255, blue: 64/255)
+    let perform: () -> Void
 
     var body: some View {
-        Button(action: acao) {
+        Button(action: perform) {
             ZStack {
                 Image(paper)
                     .resizable()
                     .scaledToFit()
 
-                Image(simbolo)
+                Image(symbol)
                     .resizable()
-                    .frame(width: tamanho, height: tamanho)
+                    .frame(width: symbolSize, height: symbolSize)
             }
-            .frame(width: diametro, height: diametro)
+            .frame(width: diameter, height: diameter)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(rotulo)
+        .accessibilityLabel(label)
+    }
+}
+
+/// The back button every scene shows in the top-left corner. Hidden when the phase has no way back.
+struct BackButton: View {
+    @Environment(GameState.self) private var game
+
+    var body: some View {
+        if game.previousPhase != nil {
+            CircleButton(symbol: "leftArrow", label: String(localized: "Back")) {
+                game.goBack()
+            }
+        }
+    }
+}
+
+/// The settings button every scene shows in the top-right corner.
+struct SettingsButton: View {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        CircleButton(symbol: "config", label: String(localized: "Settings")) {
+            openSettings()
+        }
     }
 }

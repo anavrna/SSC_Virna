@@ -6,42 +6,29 @@
 //
 
 import SwiftUI
-import RealityKit
-
 
 struct PrimaryButton: View {
-    let action: Action
-    let acao: () -> Void
-    var largura: CGFloat = 170
-
-    @Environment(\.accessibilityReduceMotion) private var semMovimento
-    @State private var brilhando = false
+    let action: ButtonAction
+    var width: CGFloat = 170
+    let perform: () -> Void
 
     var body: some View {
-        Button(action: acao) {
+        Button(action: perform) {
             ZStack {
                 Image("primaryButton")
                     .resizable()
                     .scaledToFit()
 
-                Text(action.nome)
-                    .font(Tipografia.botao)
-                    .foregroundStyle(Color(red: 61/255, green: 62/255, blue: 64/255))
+                Text(action.title)
+                    .font(Typography.button)
+                    .foregroundStyle(Color.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            .frame(width: largura)
-            .scaleEffect(brilhando ? 1.01 : 1)
-            .animation(
-                .easeInOut(duration: 1.2).repeatForever(autoreverses: true),
-                value: brilhando
-            )
+            .frame(width: width)
+            .pulse()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(action.nome)
-        .onAppear {
-            guard !semMovimento else { return }
-            brilhando = true
-        }
+        .accessibilityLabel(action.title)
     }
 }
