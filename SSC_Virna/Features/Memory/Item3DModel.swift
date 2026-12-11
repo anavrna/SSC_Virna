@@ -9,6 +9,14 @@ struct Item3DModel: View {
     var cameraDistance: Float = 0.8
     var sensitivity: Float = 0.012
     var debugMode: Bool = false
+    /// Idle spin speed, in radians per second. The spin pauses while the player drags.
+    var spinSpeed: Float = 0.5
+    /// How long after letting go before the idle spin comes back.
+    var spinResumeDelay: TimeInterval = 1.5
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isInteracting = false
+    @State private var lastInteraction = Date.distantPast
 
     @State private var rotation = SIMD2<Float>(0, 0)
     @State private var startRotation = SIMD2<Float>(0, 0)
@@ -73,12 +81,17 @@ struct Item3DModel: View {
                 .gesture(
                     DragGesture()
                         .onChanged { value in
+                            isInteracting = true
                             rotation = startRotation + SIMD2(
                                 Float(value.translation.width)  * sensitivity,
                                 Float(value.translation.height) * sensitivity
                             )
                         }
-                        .onEnded { _ in startRotation = rotation }
+                        .onEnded { _ in
+                            startRotation = rotation
+                            isInteracting = false
+                            lastInteraction = .now
+                        }
                 )
                 .simultaneousGesture(
                     MagnifyGesture()
@@ -88,8 +101,26 @@ struct Item3DModel: View {
                         .onEnded { _ in startZoom = zoom }
                 )
         }
+        .task { await spin() }
         .accessibilityElement()
         .accessibilityLabel("3D model of \(item.name). Drag to rotate, pinch to zoom.")
+    }
+
+    /// Turns the model slowly around its vertical axis while nobody is touching it.
+    private func spin() async {
+        guard !reduceMotion else { return }
+        let frame: Duration = .milliseconds(16)
+        var last = ContinuousClock.now
+        while !Task.isCancelled {
+            try? await Task.sleep(for: frame)
+            let now = ContinuousClock.now
+            let dt = Float((now - last) / .seconds(1))
+            last = now
+            guard !isInteracting,
+                  Date.now.timeIntervalSince(lastInteraction) > spinResumeDelay else { continue }
+            rotation.x += spinSpeed * dt
+            startRotation.x = rotation.x
+        }
     }
 
     private static func paintPink(_ entity: Entity) {

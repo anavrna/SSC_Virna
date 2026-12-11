@@ -7,7 +7,8 @@
 
 import SwiftUI
 
-/// Draws the items already in the suitcase and lets the player move, rotate (double tap) or take them out.
+/// Draws the items already in the suitcase and lets the player move, rotate or take them out.
+/// Tapping an item selects it and shows the rotate button next to it (double tap also rotates).
 struct SuitcaseGridView: View {
 
     var grid: SuitcaseGrid
@@ -15,6 +16,10 @@ struct SuitcaseGridView: View {
     var incomingDrag: ItemDrag?
     var showsGridLines: Bool = false
     var onRemove: ((PlacedItem) -> Void)?
+    @Binding var selectedID: UUID?
+
+    /// Bumped when a rotation doesn't fit, to shake the button.
+    @State private var failedRotations = 0
 
     @State private var draggingID: UUID?
     @State private var offset: CGSize = .zero
@@ -36,8 +41,17 @@ struct SuitcaseGridView: View {
                 highlight(origin: preview, size: placed.occupiedSize, isValid: previewIsValid)
             }
 
+            if let selectedID, draggingID == nil, let placed = grid.item(with: selectedID) {
+                selectionFrame(for: placed)
+            }
+
             ForEach(grid.items) { placed in
                 itemView(placed)
+            }
+
+            if let selectedID, draggingID == nil, incomingDrag == nil,
+               let placed = grid.item(with: selectedID) {
+                rotateButton(for: placed)
             }
         }
         .frame(width: geometry.rect.width, height: geometry.rect.height)
@@ -51,6 +65,7 @@ struct SuitcaseGridView: View {
         let height = CGFloat(baseSize.rows) * geometry.cellHeight
         let center = geometry.center(of: placed)
         let isDraggingThis = draggingID == placed.id
+        let isSelected = selectedID == placed.id && draggingID == nil
 
         Image(placed.item.content.listImage)
             .resizable()
@@ -65,19 +80,79 @@ struct SuitcaseGridView: View {
                 x: center.x - geometry.rect.minX + (isDraggingThis ? offset.width : 0),
                 y: center.y - geometry.rect.minY + (isDraggingThis ? offset.height : 0)
             )
-            .zIndex(isDraggingThis ? 1 : 0)
+            .zIndex(isDraggingThis || isSelected ? 1 : 0)
+            .animation(.snappy(duration: 0.2), value: isSelected)
             .accessibilityLabel(placed.item.name)
-            .accessibilityAction(named: Text("Rotate")) { grid.rotate(placed.id) }
-            .onTapGesture(count: 2) { grid.rotate(placed.id) }
+            .accessibilityAction(named: Text("Rotate")) { rotate(placed.id) }
+            .onTapGesture(count: 2) {
+                selectedID = placed.id
+                rotate(placed.id)
+            }
+            .onTapGesture { selectedID = placed.id }
             .gesture(internalDrag(of: placed))
             .animation(.snappy(duration: 0.18), value: placed.origin)
             .animation(.snappy(duration: 0.18), value: placed.rotation)
     }
 
+    // MARK: Selection
+
+    /// Solid white rounded frame with a light fill around the cells the selected item takes.
+    private func selectionFrame(for placed: PlacedItem) -> some View {
+        let rect = geometry.rect(origin: placed.origin, size: placed.occupiedSize)
+            .insetBy(dx: 4, dy: 4)
+        return RoundedRectangle(cornerRadius: 14)
+            .fill(Color.white.opacity(0.18))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(Color.white, lineWidth: 3)
+            }
+            .frame(width: rect.width, height: rect.height)
+            .position(x: rect.midX - geometry.rect.minX, y: rect.midY - geometry.rect.minY)
+            .animation(.snappy(duration: 0.18), value: placed.origin)
+            .animation(.snappy(duration: 0.18), value: placed.rotation)
+            .allowsHitTesting(false)
+            .transition(.opacity)
+    }
+
+    // MARK: Rotation
+
+    private func rotateButton(for placed: PlacedItem) -> some View {
+        let rect = geometry.rect(origin: placed.origin, size: placed.occupiedSize)
+        let buttonWidth: CGFloat = 62
+        let buttonHeight = buttonWidth * 123 / 128   // rotationArrow artwork ratio
+
+        return Button {
+            rotate(placed.id)
+        } label: {
+            Image("rotationArrow")
+                .resizable()
+                .frame(width: buttonWidth, height: buttonHeight)
+        }
+        .buttonStyle(.plain)
+        .modifier(Shake(animatableData: CGFloat(failedRotations)))
+        // Centered on the selection frame's bottom-right corner.
+        .position(
+            x: rect.maxX - geometry.rect.minX - 4,
+            y: rect.maxY - geometry.rect.minY - 4
+        )
+        .zIndex(2)
+        .transition(.scale.combined(with: .opacity))
+        .accessibilityLabel(Text("Rotate \(placed.item.name)"))
+    }
+
+    private func rotate(_ id: UUID) {
+        if !grid.rotate(id) {
+            withAnimation(.linear(duration: 0.3)) { failedRotations += 1 }
+        }
+    }
+
     private func internalDrag(of placed: PlacedItem) -> some Gesture {
         DragGesture(minimumDistance: 1)
             .onChanged { value in
-                if draggingID != placed.id { draggingID = placed.id }
+                if draggingID != placed.id {
+                    draggingID = placed.id
+                    selectedID = placed.id
+                }
                 offset = value.translation
 
                 let proposed = proposedCenter(of: placed, translation: value.translation)
@@ -95,6 +170,7 @@ struct SuitcaseGridView: View {
             .onEnded { _ in
                 if isLeavingSuitcase {
                     grid.remove(placed.id)
+                    if selectedID == placed.id { selectedID = nil }
                     onRemove?(placed)
                 } else if let target = preview, previewIsValid {
                     grid.move(placed.id, to: target)
@@ -125,20 +201,39 @@ struct SuitcaseGridView: View {
             .allowsHitTesting(false)
     }
 
+    /// Corner radius of the grid's outer border.
+    private let gridCornerRadius: CGFloat = 18
+
     private var gridLines: some View {
-        Path { path in
-            for column in 0...geometry.columns {
+        let shape = RoundedRectangle(cornerRadius: gridCornerRadius)
+        return Path { path in
+            // Inner lines only; the outer border is the rounded rectangle below.
+            for column in 1..<geometry.columns {
                 let x = CGFloat(column) * geometry.cellWidth
                 path.move(to: CGPoint(x: x, y: 0))
                 path.addLine(to: CGPoint(x: x, y: geometry.rect.height))
             }
-            for row in 0...geometry.rows {
+            for row in 1..<geometry.rows {
                 let y = CGFloat(row) * geometry.cellHeight
                 path.move(to: CGPoint(x: 0, y: y))
                 path.addLine(to: CGPoint(x: geometry.rect.width, y: y))
             }
         }
         .stroke(Color.white.opacity(0.35), lineWidth: 1)
+        .frame(width: geometry.rect.width, height: geometry.rect.height)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(Color.white.opacity(0.35), lineWidth: 1) }
         .allowsHitTesting(false)
     }
 }
+
+/// Small horizontal shake, used when an item can't rotate because it wouldn't fit.
+private struct Shake: GeometryEffect {
+    var animatableData: CGFloat
+
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        ProjectionTransform(CGAffineTransform(translationX: 6 * sin(animatableData * .pi * 4), y: 0))
+    }
+}
+
+

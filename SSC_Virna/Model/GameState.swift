@@ -101,8 +101,8 @@ final class GameState {
     }
 
     @discardableResult
-    func place(_ item: Item, at origin: GridPosition, rotation: Rotation = .zero) -> Bool {
-        suitcase.place(item, at: origin, rotation: rotation) != nil
+    func place(_ item: Item, at origin: GridPosition, rotation: Rotation = .zero) -> PlacedItem? {
+        suitcase.place(item, at: origin, rotation: rotation)
     }
 
     /// Called when leaving the suitcase screen: ink follows what was *kept* in the suitcase.

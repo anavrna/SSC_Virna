@@ -20,6 +20,8 @@ struct SuitcaseView: View {
 
     @Environment(GameState.self) private var game
     @State private var drag: ItemDrag?
+    /// Item in the suitcase showing the rotate button.
+    @State private var selectedID: UUID?
 
     private var paperAspectRatio: CGFloat {
         let size = Image.assetSize(paperName)
@@ -49,6 +51,8 @@ struct SuitcaseView: View {
                     .scaledToFill()
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
+                    // Tapping anywhere else hides the rotate button.
+                    .onTapGesture { selectedID = nil }
 
                 Image(paperName)
                     .resizable()
@@ -72,7 +76,8 @@ struct SuitcaseView: View {
                     grid: game.suitcase,
                     geometry: geometry,
                     incomingDrag: drag,
-                    showsGridLines: showsGridLines
+                    showsGridLines: showsGridLines,
+                    selectedID: $selectedID
                 )
 
                 draggedItem(side: itemSide)
@@ -88,7 +93,7 @@ struct SuitcaseView: View {
             SettingsButton().padding(60)
         }
         .overlay(alignment: .top) {
-            InstructionPaper(instruction: String(localized: "Select and drag the items into the suitcase"))
+            InstructionPaper(instruction: String(localized: "Drag the items into the suitcase. Tap one to rotate it."))
                 .padding(.top, 60)
         }
     }
@@ -104,6 +109,7 @@ struct SuitcaseView: View {
     }
 
     private func updateDrag(item: Item, center: CGPoint, geometry: SuitcaseGridGeometry) {
+        if drag == nil { selectedID = nil }
         var new = drag ?? ItemDrag(item: item, center: center)
         new.item = item
         new.center = center
@@ -125,6 +131,7 @@ struct SuitcaseView: View {
     private func drop(_ item: Item) {
         defer { drag = nil }
         guard let current = drag, let target = current.target, current.isValid else { return }
-        game.place(item, at: target, rotation: current.rotation)
+        // The item just placed gets selected, so the rotate button shows up right away.
+        selectedID = game.place(item, at: target, rotation: current.rotation)?.id
     }
 }
